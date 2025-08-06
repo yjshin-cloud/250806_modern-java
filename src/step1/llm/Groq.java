@@ -21,9 +21,7 @@ public class Groq extends LLM {
     // 반복해서 쓸 수 있는 친구
     // 온갖 메서드에서 계속 쓸 것.
 
-    @Override
-    public String generateText(String prompt) {
-        String url = "https://api.groq.com/openai/v1/chat/completions";
+    private String useGroq(String url, String prompt, String model) {
         // request
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url)) // URI 타입으로 변환
@@ -41,9 +39,9 @@ public class Groq extends LLM {
                                         "content": "%s"
                                     }
                                      ],
-                                    "model": "moonshotai/kimi-k2-instruct"
+                                    "model": "%s"
                             }
-                            """.formatted(prompt)
+                            """.formatted(prompt, model)
                 )) // POST 요청을 넣기 위해선 'body'
                 .build();
         // response
@@ -54,14 +52,31 @@ public class Groq extends LLM {
                     HttpResponse.BodyHandlers.ofString()
             );
             // String body = response.body(); // block 때문에...
-            body = response.body();
+            return response.body();
+            // body = response.body();
             // 1번 : 그냥 여기 안에서 body를 써서 return...
             // 2번 : 이 친구를 처리한 다음...
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+//        return body;
+    }
+
+    @Override
+    public String generateText(String prompt) {
+        String url = "https://api.groq.com/openai/v1/chat/completions";
+
         // -> body(POST)를 추출
-        String result = body; // 추출...
+        String result = useGroq(
+                url,
+                prompt,
+                "moonshotai/kimi-k2-instruct")
+                // 정규표현식...
+                // "content":
+                // "},
+                .split("\"content\":\"")[1]
+                .split("\"}")[0]
+                .trim(); // 추출...
         return result;
     }
 
